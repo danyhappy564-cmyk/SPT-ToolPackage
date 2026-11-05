@@ -1,0 +1,7 @@
+# cmd는 LF 줄바꿈의 한글 bat을 잘못 읽어 주석 줄을 명령으로 실행한다
+*.bat text eol=crlf
+*.exe binary
+*.zip binary
+*.gif binary
+*.ico binary
+*.png binary
