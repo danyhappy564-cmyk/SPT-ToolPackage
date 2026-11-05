@@ -166,6 +166,7 @@ public class MainForm : Form
     readonly Button help = new Button();
     readonly Button choose = new Button();
     readonly Label languageLabel = new Label();
+    readonly Label credit = new Label();
     readonly ComboBox language = new ComboBox();
     readonly Label rootLabel = new Label();
     readonly string settingsPath;
@@ -231,8 +232,19 @@ public class MainForm : Form
         top.Controls.Add(languageLabel);
         top.Controls.Add(language);
         top.Controls.Add(help);
-        layout.Controls.Add(top, 0, 0);
-        layout.SetColumnSpan(top, 2);
+        TableLayoutPanel header = new TableLayoutPanel();
+        header.AutoSize = true;
+        header.Dock = DockStyle.Fill;
+        header.ColumnCount = 2;
+        header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        header.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        credit.AutoSize = true;
+        credit.Anchor = AnchorStyles.Right;
+        credit.ForeColor = SystemColors.GrayText;
+        header.Controls.Add(top, 0, 0);
+        header.Controls.Add(credit, 1, 0);
+        layout.Controls.Add(header, 0, 0);
+        layout.SetColumnSpan(header, 2);
 
         list.Dock = DockStyle.Fill;
         list.IntegralHeight = false;
@@ -343,6 +355,7 @@ public class MainForm : Form
         languageLabel.Text = M("언어", "Language");
         language.Items[0] = M("자동", "Auto");
         help.Text = M("설명서", "Guide");
+        credit.Text = M("제작자 : R_F / 라이센스 : MIT", "Made by R_F / License: MIT");
         choose.Text = M("SPT 폴더 선택", "Choose SPT Folder");
         ShowRoot();
         ShowTool();

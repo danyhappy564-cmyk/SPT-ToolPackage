@@ -31,3 +31,4 @@ Trader Quest Clear: Sets modded trader quests to the status you choose, with no 
 - Windows 10 or 11 is required. Python is not needed.
 
 Made by R_F
+License: MIT
