@@ -12,8 +12,8 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("SPT-ToolPackage")]
 [assembly: AssemblyProduct("SPT-ToolPackage")]
 [assembly: AssemblyCompany("R_F")]
-[assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyFileVersion("1.1.0.0")]
 
 public class ToolInfo
 {
@@ -197,7 +197,7 @@ public class MainForm : Form
         settingsPath = Path.Combine(exeDir, "SPT-ToolPackage.ini");
         root = FindRoot(exeDir);
 
-        Text = "SPT-ToolPackage 1.0";
+        Text = "SPT-ToolPackage 1.1";
         Font = new Font("Malgun Gothic", 9.5f);
         AutoScaleMode = AutoScaleMode.Dpi;
         ClientSize = new Size(820, 500);

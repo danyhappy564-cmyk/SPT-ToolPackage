@@ -9,7 +9,7 @@ exit /b
 #>
 
 # ============================================================================
-#  SPT 진단기 v1 (2026-10-12)
+#  SPT 진단기 v1.1 (2026-10-12, v1.1 2026-12-05: SPT 판(4.x/5.0)이 다른 모드 검사)
 #
 #  SPT 최상위 폴더(SPT_Runtime·BepInEx가 보이는 곳)에 넣고 더블클릭.
 #  설치 실수와 로그 속 오류를 찾아 한국어로 풀어주고, 결과를 바탕화면
@@ -106,6 +106,10 @@ try {
 # 2. 기본 구성 (게임 / BepInEx / 서버)
 # ============================================================================
 $A = '기본 구성'
+# SPT 판 구분 (2026-12-05, 5.0 출시 대비): 5.0 = IL2CPP(GameAssembly.dll), 4.x = Mono(Managed\Assembly-CSharp.dll)
+$sptVer = if (Has 'GameAssembly.dll') { '5.0' } elseif (Has 'EscapeFromTarkov_Data\Managed\Assembly-CSharp.dll') { '4.1' } else { '' }
+if ($sptVer -eq '5.0') { Ok $A 'SPT 5.0 계열 설치본 (IL2CPP) — 모드도 5.0용이어야 함' }
+elseif ($sptVer -eq '4.1') { Ok $A 'SPT 4.x 계열 설치본 (Mono) — 모드도 4.x용이어야 함' }
 if (Has 'EscapeFromTarkov.exe') { Ok $A '게임 실행 파일 있음' }
 else { Bad $A 'EscapeFromTarkov.exe 가 없음' @() '이 파일을 게임 폴더(EscapeFromTarkov.exe 가 있는 곳)에 넣었는지 확인하세요. 게임 파일이 빠졌다면 SPT 설치를 다시 해야 합니다.' }
 
@@ -219,6 +223,40 @@ if ($dups.Count -gt 0) {
     $lines = @()
     foreach ($g in $dups) { $lines += "$($g.Group[0].Name): " + (($g.Group | ForEach-Object { $_.DirectoryName.Substring($Root.Length).TrimStart('\') }) -join '  |  ') }
     Warn $A '같은 이름의 DLL이 클라 폴더 여러 곳에 있음 (옛 버전이 남았을 수 있음)' $lines '같은 모드의 옛 버전 폴더라면 하나만 남기세요. 공용 라이브러리(여러 모드가 같이 씀)라면 그대로 둬도 되는 경우가 많습니다.'
+}
+# 3-6. SPT 판이 다른 모드 (2026-12-05 — 5.0용 모드를 4.x에, 4.x용 모드를 5.0에 넣는 실수)
+#      클라: 참조 문자열 Il2CppInterop / BepInEx.Unity.IL2CPP / Il2Cppmscorlib = 5.0, spt-reflection 등 spt-* = 4.x
+#      서버: 두 판 모두 SPTarkov.Server.Core 라 이름으로 못 가림 → 참조 버전(4.x / 5.x)으로
+function Get-ServerCoreMajor([System.IO.FileInfo]$f) {
+    try {
+        $asm = [System.Reflection.Assembly]::ReflectionOnlyLoadFrom($f.FullName)
+        foreach ($r in $asm.GetReferencedAssemblies()) { if ($r.Name -match '^SPT[A-Za-z]*\.Server\.Core$') { return $r.Version.Major } }
+    } catch { }
+    return 0
+}
+$verWrong = @()
+if ($sptVer) {
+    foreach ($f in $pluginDlls) {
+        $rel = $f.FullName.Substring($Root.Length).TrimStart('\')
+        if ($rel -match '^BepInEx\\plugins\\(spt|sptushonka)\\') { continue }
+        $s = Get-DllRefs $f
+        $is50 = $s -match 'Il2CppInterop|BepInEx\.Unity\.IL2CPP|Il2Cppmscorlib'
+        $is41 = (-not $is50) -and ($s -match 'spt-(reflection|core|common|custom|singleplayer)')
+        if ($sptVer -eq '4.1' -and $is50) { $verWrong += "5.0용 클라 모드: $rel" }
+        if ($sptVer -eq '5.0' -and $is41) { $verWrong += "4.x용 클라 모드: $rel" }
+    }
+    foreach ($f in $serverDlls) {
+        if ((Get-DllRefs $f) -notmatch 'SPT[A-Za-z]*\.Server\.Core') { continue }
+        $maj = Get-ServerCoreMajor $f
+        $rel = $f.FullName.Substring($Root.Length).TrimStart('\')
+        if ($sptVer -eq '4.1' -and $maj -ge 5) { $verWrong += "5.0용 서버 모드: $rel" }
+        if ($sptVer -eq '5.0' -and $maj -eq 4) { $verWrong += "4.x용 서버 모드: $rel" }
+    }
+}
+if ($verWrong.Count -gt 0) {
+    if ($sptVer -eq '4.1') { Bad $A 'SPT 5.0용 모드가 4.x 에 들어 있음 — 안 켜지거나 오류가 남' $verWrong '이 SPT는 4.x 입니다. 모드 페이지에서 SPT 4.x 용 판을 받으세요. 5.0용 모드는 4.x 에서 쓸 수 없습니다.' }
+    else { Bad $A '옛 SPT 4.x 용 모드가 5.0 에 들어 있음 — 안 켜지거나 오류가 남' $verWrong 'SPT 5.0은 게임 구조(IL2CPP)가 바뀌어 4.x 용 모드를 쓸 수 없습니다. 모드 페이지에서 5.0용 판이 나왔는지 확인하세요.' }
+    $placementIssue = $true
 }
 if (-not $placementIssue) { Ok $A '폴더 구조·압축·서버/클라 위치 이상 없음' }
 Write-Host ("  클라 DLL {0}개, 서버 DLL {1}개 확인" -f $pluginDlls.Count, $serverDlls.Count) -ForegroundColor DarkGray

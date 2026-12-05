@@ -22,7 +22,7 @@ Get the zip from the [latest release](https://github.com/danyhappy564-cmyk/SPT-T
 | Tool | What it does |
 |---|---|
 | Backup and Restore | Backs up profiles and mod settings to a zip, and restores them |
-| Doctor | Checks your install and logs and lists likely causes of errors |
+| Doctor | Checks your install and logs and lists likely causes of errors. Also finds mods built for a different SPT version (4.x vs 5.0) |
 | Log Pack | Packs logs for a bug report into a zip |
 | Mod List | Saves your installed mods and versions to a txt file |
 | Mod Toggle | Turns mods on and off, and helps find a problem mod |
@@ -49,7 +49,7 @@ Tool sources are in `tools/`. English versions are generated from `i18n/en.txt` 
 
 ## Changelog
 
-The full changelog (2 entries) is in the [`changelog/`](changelog/) folder, 10 per file (higher number = newer, latest: [`CHANGELOG-001.md`](changelog/CHANGELOG-001.md)). Per-release summaries: [Releases](../../releases).
+The full changelog (3 entries) is in the [`changelog/`](changelog/) folder, 10 per file (higher number = newer, latest: [`CHANGELOG-001.md`](changelog/CHANGELOG-001.md)). Per-release summaries: [Releases](../../releases).
 
 ## License
 

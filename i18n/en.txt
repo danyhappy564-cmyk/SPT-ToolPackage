@@ -93,6 +93,16 @@ SPT 4.x 서버는 C# DLL 모드만 읽습니다. 모드 페이지에서 4.x 버�
 같은 이름의 DLL이 클라 폴더 여러 곳에 있음 (옛 버전이 남았을 수 있음) => The same DLL name is in several client folders (an old version may remain)
 같은 모드의 옛 버전 폴더라면 하나만 남기세요. 공용 라이브러리(여러 모드가 같이 씀)라면 그대로 둬도 되는 경우가 많습니다. => If these are old versions of one mod, keep only one. Shared libraries can often stay.
 폴더 구조·압축·서버/클라 위치 이상 없음 => Folder layout, archives, and server/client locations look fine
+SPT 5.0 계열 설치본 (IL2CPP) — 모드도 5.0용이어야 함 => SPT 5.0 install (IL2CPP) - mods must be built for 5.0
+SPT 4.x 계열 설치본 (Mono) — 모드도 4.x용이어야 함 => SPT 4.x install (Mono) - mods must be built for 4.x
+SPT 5.0용 모드가 4.x 에 들어 있음 — 안 켜지거나 오류가 남 => SPT 5.0 mods found in a 4.x install - they will not load or will throw errors
+옛 SPT 4.x 용 모드가 5.0 에 들어 있음 — 안 켜지거나 오류가 남 => Old SPT 4.x mods found in a 5.0 install - they will not load or will throw errors
+이 SPT는 4.x 입니다. 모드 페이지에서 SPT 4.x 용 판을 받으세요. 5.0용 모드는 4.x 에서 쓸 수 없습니다. => This SPT is 4.x. Download the SPT 4.x version from the mod page. 5.0 mods cannot run on 4.x.
+SPT 5.0은 게임 구조(IL2CPP)가 바뀌어 4.x 용 모드를 쓸 수 없습니다. 모드 페이지에서 5.0용 판이 나왔는지 확인하세요. => SPT 5.0 changed the game build (IL2CPP), so 4.x mods cannot run. Check the mod page for a 5.0 version.
+5.0용 클라 모드: => 5.0 client mod:
+5.0용 서버 모드: => 5.0 server mod:
+4.x용 클라 모드: => 4.x client mod:
+4.x용 서버 모드: => 4.x server mod:
 "  클라 DLL {0}개, 서버 DLL {1}개 확인" => "  Checked {0} client DLLs and {1} server DLLs"
 $A = '실행 환경' => $A = 'Runtime environment'
 "서버 포트 6969 를 다른 프로그램이 쓰는 중 ($owner)" => "Another program is using server port 6969 ($owner)"

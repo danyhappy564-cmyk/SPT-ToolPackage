@@ -14,7 +14,7 @@ import zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TOOLS = os.path.join(HERE, "tools")
-VERSION = "1.0"
+VERSION = "1.1"
 OUT = os.path.join(HERE, "out")
 CSC = r"C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
 # 영어판에서도 한글로 남겨야 하는 값: 폴더 이름 판별, 백업 파일·설정 파일 이름, 분류 이름, 주석
