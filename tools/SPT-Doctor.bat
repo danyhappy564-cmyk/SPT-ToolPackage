@@ -9,7 +9,7 @@ exit /b
 #>
 
 # ============================================================================
-#  SPT 진단기 v1.1 (2026-10-12, v1.1 2026-12-05: SPT 판(4.x/5.0)이 다른 모드 검사)
+#  SPT 진단기 v1.2 (2026-10-12, v1.1 2026-12-05: SPT 판(4.x/5.0)이 다른 모드 검사, v1.2 2026-12-08: 5.0 구성·충돌 기록·IL2CPP 패치 검사)
 #
 #  SPT 최상위 폴더(SPT_Runtime·BepInEx가 보이는 곳)에 넣고 더블클릭.
 #  설치 실수와 로그 속 오류를 찾아 한국어로 풀어주고, 결과를 바탕화면
@@ -122,6 +122,18 @@ else {
     if (-not (Has 'winhttp.dll')) { $miss += 'winhttp.dll (게임 폴더)' }
     if (-not (Has 'doorstop_config.ini')) { $miss += 'doorstop_config.ini (게임 폴더)' }
     Bad $A 'BepInEx 가 빠졌거나 덜 깔림 — 클라 모드가 전부 안 켜짐' $miss '백신이 winhttp.dll 을 지웠을 수 있습니다(격리 목록 확인). SPT 설치를 다시 하거나 빠진 파일을 복구하세요.'
+}
+# SPT 5.0(IL2CPP) 전용 구성 (2026-12-08): BepInEx IL2CPP 로더·자체 .NET·게임 코드 변환본(interop)
+if ($sptVer -eq '5.0') {
+    $miss50 = @()
+    if (-not (Has 'BepInEx\core\BepInEx.Unity.IL2CPP.dll')) { $miss50 += 'BepInEx\core\BepInEx.Unity.IL2CPP.dll' }
+    if (-not (Has 'BepInEx\core\Il2CppInterop.Runtime.dll')) { $miss50 += 'BepInEx\core\Il2CppInterop.Runtime.dll' }
+    if (-not (Has 'dotnet')) { $miss50 += 'dotnet 폴더 (게임 폴더)' }
+    # (Managed\Assembly-CSharp.dll 은 라이브 게임 폴더에도 옛 파일로 남아 있어 4.x 잔재 판별에 못 씀 — 12-08 실제 5.0 폴더로 확인)
+    if ($miss50.Count -gt 0) { Bad $A 'SPT 5.0 구성이 덜 깔림 — 클라 모드가 안 켜지거나 게임이 안 뜸' $miss50 'SPT 5.0은 새 폴더에 처음부터 까는 것을 권합니다(4.x 폴더 위에 덮어 깔지 말 것). 백신 격리 목록도 확인하세요.' }
+    else { Ok $A 'SPT 5.0 구성 있음 (BepInEx IL2CPP + dotnet)' }
+    $interop = @(Get-ChildItem -LiteralPath (P 'BepInEx\interop') -Filter '*.dll' -File -ErrorAction SilentlyContinue)
+    if ($interop.Count -eq 0) { Warn $A 'BepInEx\interop 이 비어 있음 — 첫 실행이거나 지워짐' @() '처음 켤 때 게임 코드 변환에 몇 분 걸립니다(정상). 매번 몇 분씩 걸리면 백신이 BepInEx\interop 을 지우는지 확인하세요. 이 폴더는 지우지 마세요.' }
 }
 $dsIni = P 'doorstop_config.ini'
 if (Test-Path -LiteralPath $dsIni) {
@@ -363,6 +375,12 @@ if ($null -eq $log) {
             $who = Find-Mod (($lines[[math]::Max(0, $i - 2)..[math]::Min($lines.Count - 1, $i + 12)]) -join "`n")
             $harmony += ("패치 실패: $($Matches[1].Trim())" + $(if ($who) { "   범인 후보: $who" } else { '' }))
         }
+        # SPT 5.0(IL2CPP): 4.x 식 패치 인자(관리형 형식)를 쓴 모드 — 그 패치는 값이 깨지거나 안 걸림 (2026-12-08)
+        if ($l -match '\]\s*([\w.+`]+)\.(\w+) takes (\w+) as (.+?) \(not an il2cpp type\)') {
+            $pt = $Matches[1]; $pm = $Matches[2]; $pa = $Matches[3]
+            $who = Find-Mod $pt
+            $harmony += ("5.0에 안 맞는 패치: $pt.$pm ($pa)" + $(if ($who) { "   범인 후보: $who" } else { '' }))
+        }
     }
     Add-Grouped '문제' $A '필요한 모드(의존 모드)가 없어서 안 켜진 모드' $missingDep '오른쪽에 적힌 모드를 설치하세요(모드 페이지의 Requirements/의존성). 이름은 모드의 고유 ID라 폴더 이름과 다를 수 있습니다.'
     Add-Grouped '문제' $A '서로 같이 못 쓰는 모드' $incompat '둘 중 하나만 남기세요.'
@@ -395,6 +413,20 @@ if ($null -eq $log) {
     if ($exc.Count -gt 0) { Add-Grouped '주의' $A "자주 난 오류 (전체 $($exc.Count)줄 중 상위)" $exc '수십~수백 번 반복된 오류가 렉·멈춤의 원인인 경우가 많습니다. ← 뒤가 오류를 낸 모드(추정)입니다.' }
 }
 
+# SPT 5.0 충돌 기록 (2026-12-08): 게임이 갑자기 꺼지면 게임 폴더에 tushonka.fault.<번호>.log 가 남음(내용 있는 것만 충돌)
+if ($sptVer -eq '5.0') {
+    $faults = @(Get-ChildItem -LiteralPath $Root -Filter 'tushonka.fault.*.log' -File -ErrorAction SilentlyContinue |
+        Where-Object { $_.Length -gt 0 -and ((Get-Date) - $_.LastWriteTime).TotalDays -le 3 } | Sort-Object LastWriteTime -Descending)
+    if ($faults.Count -gt 0) {
+        $fl = @()
+        foreach ($f in ($faults | Select-Object -First 3)) {
+            $first = (Get-Content -LiteralPath $f.FullName -TotalCount 1 -ErrorAction SilentlyContinue)
+            $fl += ("{0:MM-dd HH:mm}  {1}  {2}" -f $f.LastWriteTime, $f.Name, $first)
+        }
+        Bad '클라 로그 (LogOutput.log)' "최근 3일 게임 충돌 기록 $($faults.Count)건 (SPT 5.0)" $fl '게임이 오류 창 없이 꺼진 기록입니다. 충돌 직전 LogOutput.log 의 마지막 모드 이름이 단서입니다. 새로 넣은 클라 모드부터 SPT-ModToggle 로 꺼 보고, SPT-LogPack 으로 묶어서(충돌 기록도 같이 담김) 모드 제작자에게 보내세요.'
+    }
+}
+
 $A = '서버 로그'
 $srvLog = @()
 foreach ($d in @((P 'SPT_Runtime\user\logs'), (P 'user\logs'))) {
@@ -412,7 +444,7 @@ if ($srvLog.Count -eq 0) {
         if ($l -match "Unable to resolve service for type '([^']+)'") { $di += ("$($Matches[1])" + $(if ($w = Find-Mod $Matches[1]) { "   범인 후보: $w" } else { '' })) }
         elseif ($l -match '(?i)(address already in use|EADDRINUSE|failed to bind|only one usage of each socket)') { $port += $l.Trim() }
         elseif ($l -match '(?i)(depend|requires|incompatible|not compatible|version range|SemVer)' -and $l -match '(?i)(error|fail|warn|disabled|cannot|could not|missing)') { $depErr += ($l.Trim() -replace '^\d{4}-\d\d-\d\d[ T][\d:.]+\s+', '') }
-        elseif ($l -match '(?i)\b(error|exception|fatal)\b' -and $l -notmatch '(?i)\b0 errors?\b') {
+        elseif ($l -match '(?i)\b(error|exception|fatal)\b' -and $l -notmatch '(?i)\b0 errors?\b' -and $l -notmatch '/launcher/ping') {   # 5.0 런처 ping 미처리 줄은 잡음(12-08)
             $t = ($l.Trim() -replace '^\S+\s+\S+\s+', '')     # 앞쪽 날짜·시각 떼기
             if ($t.Length -gt 160) { $t = $t.Substring(0, 160) + '…' }
             $w = Find-Mod $l; if ($w) { $t += "   ← $w" }

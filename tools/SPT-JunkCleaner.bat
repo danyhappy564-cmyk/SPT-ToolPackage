@@ -89,6 +89,7 @@ $rules = @(
     @{ Group = '로그';       Name = 'SPT 서버 로그';            Path = 'SPT_Runtime\user\logs';          Include = @('*');      Recurse = $true  }
     @{ Group = '로그';       Name = 'SPT 서버 로그(구 구조)';   Path = 'user\logs';                      Include = @('*');      Recurse = $true  }
     @{ Group = '로그';       Name = '크래시 덤프';              Path = '.';                              Include = @('*.dmp');  Recurse = $false }
+    @{ Group = '로그';       Name = 'SPT 5.0 게임 기록(tushonka*.log)'; Path = '.';                      Include = @('tushonka.*.log', 'tushonka.log'); Recurse = $false }
 
     @{ Group = '모드 기록';  Name = 'RAM 클리너 기록·보고서';   Path = 'BepInEx\RamCleaner';             Include = @('*.log', '*.html'); Recurse = $true }
     @{ Group = '모드 기록';  Name = 'SAIN 레이드 일지';         Path = 'BepInEx\config\SAIN*\Journal';   Include = @('*');      Recurse = $true  }

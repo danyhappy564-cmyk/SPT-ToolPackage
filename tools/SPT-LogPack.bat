@@ -206,6 +206,11 @@ try {
         if ($last) { foreach ($f in (Get-ChildItem -LiteralPath $last.FullName -File -Recurse -ErrorAction SilentlyContinue)) { Add-File $zip $f (Rel $f) } }
     }
 
+    # SPT 5.0 게임 기록(게임 폴더 바로 아래): tushonka.log·날짜별 최근 2개, 충돌 기록 tushonka.fault.<번호>.log 중 내용 있는 최근 3개 (2026-12-08)
+    foreach ($f in (Get-Recent '.' @('tushonka.log') 1)) { Add-File $zip $f (Rel $f) }
+    foreach ($f in (Get-Recent '.' @('tushonka.2*.log') 2)) { Add-File $zip $f (Rel $f) }
+    foreach ($f in @(Get-Recent '.' @('tushonka.fault.*.log') 10 | Where-Object { $_.Length -gt 0 } | Select-Object -First 3)) { Add-File $zip $f (Rel $f) }
+
     # 모드 기록 최근 것
     foreach ($f in (Get-Recent 'BepInEx\config\SAIN*\Journal' @('*') 2 -Recurse)) { Add-File $zip $f (Rel $f) }
     foreach ($f in (Get-Recent 'BepInEx\config\SAIN*\SimLab' @('*.md') 1 -Recurse)) { Add-File $zip $f (Rel $f) }

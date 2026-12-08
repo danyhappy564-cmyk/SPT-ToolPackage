@@ -63,9 +63,10 @@ $pairFile = Join-Path $Root '_ModToggle_짝.txt'
 $stateFile = Join-Path $Root '_ModToggle_탐색.json'
 
 # 목록에서 빼는 것: SPT 자체 클라 플러그인 폴더(plugins\spt)와 SPT 패처 — 끄면 게임이 서버에 못 붙음
+# SPT 5.0은 이름이 다름: 플러그인 plugins\sptushonka, 패처 sptushonka-prepatch.dll (2026-12-08)
 function Test-Skip([string]$kind, [string]$name) {
-    if ($kind -eq '클라') { return ($name -eq 'spt') }                  # BepInEx\plugins\spt
-    if ($kind -eq '패처') { return ($name -match '^spt[-_.].*\.dll$') } # SPT 자체 패처
+    if ($kind -eq '클라') { return ($name -eq 'spt' -or $name -eq 'sptushonka') }       # BepInEx\plugins\spt(4.x), sptushonka(5.0)
+    if ($kind -eq '패처') { return ($name -match '^spt(ushonka)?[-_.].*\.dll$') }       # SPT 자체 패처
     return $false
 }
 $skipExt = @('.txt', '.md', '.log', '.json', '.cfg', '.ini', '.zip', '.7z', '.rar')
