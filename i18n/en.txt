@@ -13,7 +13,7 @@ SPT 최상위 폴더(예: E:\SPT 4.1)에 이 파일을 넣고 실행하세요. =
 '번호' => 'Number'
 
 @@ SPT-Backup.bat
-function Pause-Exit([int]$code) => function Cat-En($c) { switch ($c) { '프로필' {'Profiles'} '클라 모드 설정' {'Client mod settings'} '서버 모드 설정' {'Server mod settings'} default {$c} } }; function Pause-Exit([int]$code)
+function Pause-Exit([int]$code) => function Cat-En($c) { switch ($c) { '프로필' {'Profiles'} '클라 모드 설정' {'Client mod settings'} '서버 모드 설정' {'Server mod settings'} '모드 저장 자료' {'Mod saved data'} '게임 설정' {'Game settings'} default {$c} } }; function Pause-Exit([int]$code)
 title SPT 백업 => title SPT Backup
 "$_ $($count[$_])개" => "$(Cat-En $_) $($count[$_])"
 $fail 개 파일은 읽지 못해 빠졌습니다 => $fail files could not be read and were skipped
@@ -28,7 +28,7 @@ $fail 개 파일은 읽지 못해 빠졌습니다 => $fail files could not be re
 $fail 개는 실패 (위 메시지 참고) => $fail failed (see the messages above)
   SPT 백업' =>   SPT Backup'
 백업 폴더: $bkDir => Backup folder: $bkDir
-[1] 지금 백업하기 (프로필 + 클라 모드 설정 + 서버 모드 설정) => [1] Back up now (profiles + client mod settings + server mod settings)
+[1] 지금 백업하기 (프로필 + 모드 설정·저장 자료 + 게임 설정) => [1] Back up now (profiles + mod settings and saved data + game settings)
 [2] 백업에서 되돌리기 => [2] Restore from a backup
 [3] 백업 폴더 열기 => [3] Open the backup folder
 [Q] 종료 => [Q] Exit
@@ -39,6 +39,20 @@ $fail 개는 실패 (위 메시지 참고) => $fail failed (see the messages abo
 '  백업이 없습니다.' => '  No backups found.'
 
 @@ SPT-Doctor.bat
+SPT 5.0은 새 폴더에 처음부터 까는 것을 권합니다(4.x 폴더 위에 덮어 깔지 말 것). 백신 격리 목록도 확인하세요. => Install SPT 5.0 into a new folder (do not install over a 4.x folder). Also check your antivirus quarantine list.
+SPT 5.0 구성 있음 (BepInEx IL2CPP + dotnet) => SPT 5.0 files are in place (BepInEx IL2CPP + dotnet)
+BepInEx\interop 이 비어 있음 — 첫 실행이거나 지워짐 => BepInEx\interop is empty - first run, or it was deleted
+처음 켤 때 게임 코드 변환에 몇 분 걸립니다(정상). 매번 몇 분씩 걸리면 백신이 BepInEx\interop 을 지우는지 확인하세요. 이 폴더는 지우지 마세요. => The first launch converts game code for a few minutes (normal). If every launch takes that long, check whether your antivirus deletes BepInEx\interop. Do not delete this folder.
+5.0에 안 맞는 패치:  => Patch not made for 5.0: 
+Bad '클라 로그 (LogOutput.log)' => Bad 'Client log (LogOutput.log)'
+최근 3일 게임 충돌 기록 $($faults.Count)건 (SPT 5.0) => $($faults.Count) game crash record(s) in the last 3 days (SPT 5.0)
+게임이 오류 창 없이 꺼진 기록입니다. 충돌 직전 LogOutput.log 의 마지막 모드 이름이 단서입니다. 새로 넣은 클라 모드부터 SPT-ModToggle 로 꺼 보고, SPT-LogPack 으로 묶어서(충돌 기록도 같이 담김) 모드 제작자에게 보내세요. => The game closed without an error window. The last mod named in LogOutput.log before the crash is a clue. Turn off newly added client mods first with Mod Toggle, and send a Log Pack (crash records are included) to the mod author.
+dotnet 폴더 (게임 폴더) => dotnet folder (game folder)
+SPT 5.0 구성이 덜 깔림 — 클라 모드가 안 켜지거나 게임이 안 뜸 => SPT 5.0 files are missing - client mods will not load or the game will not start
+5.0에서 효과가 없을 수 있는 패치 => Patches that may do nothing on 5.0
+게임이 이 함수를 직접 부르지 않아 모드의 그 기능만 조용히 안 될 수 있습니다. 게임이 꺼지는 원인은 아닙니다. 그 기능이 안 되면 모드 제작자에게 이 줄을 보내세요. => The game never calls this method directly, so that one feature of the mod may silently not work. It does not crash the game. If the feature is missing, send this line to the mod author.
+서버가 모르는 요청 — 클라 모드의 짝(서버 모드)이 빠졌을 수 있음 => Requests the server does not know - the server half of a client mod may be missing
+모드 하나가 클라(BepInEx\plugins)와 서버(SPT_Runtime\user\mods) 두 부분으로 된 경우가 많습니다. 모드를 다시 받아 두 폴더를 모두 넣으세요. 주소의 첫 낱말이 모드 이름의 단서입니다. => Many mods have a client half (BepInEx\plugins) and a server half (SPT_Runtime\user\mods). Download the mod again and copy both folders. The first word of the address hints at the mod name.
 title SPT 진단기 => title SPT Doctor
 '문제' => 'Problem'
 '주의' => 'Warning'
@@ -286,6 +300,8 @@ json 파일을 찾는 중... => Finding json files...
 바뀐 파일이 없어 백업도 만들지 않았습니다. => No files changed, so no backup was made.
 
 @@ SPT-JunkCleaner.bat
+'아이템 아이콘 캐시(모드 아이콘이 이상할 때)' => 'Item icon cache (when mod icons look wrong)'
+'SPT 5.0 게임 기록(tushonka*.log)' => 'SPT 5.0 game logs (tushonka*.log)'
 title SPT 찌꺼기 청소기 => title SPT Junk Cleaner
 SPT 찌꺼기 청소기 v2.1 => SPT Junk Cleaner v2.1
 이 파일이 SPT 폴더 안의 하위 폴더에 있어서, 바로 위 폴더를 청소합니다: => This file is in a subfolder, so the folder above will be cleaned:

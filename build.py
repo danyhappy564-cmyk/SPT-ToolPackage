@@ -12,14 +12,16 @@ import subprocess
 import sys
 import zipfile
 
+sys.stdout.reconfigure(encoding="utf-8")
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 TOOLS = os.path.join(HERE, "tools")
-VERSION = "1.1"
+VERSION = "1.2"
 OUT = os.path.join(HERE, "out")
 CSC = r"C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
 # 영어판에서도 한글로 남겨야 하는 값: 폴더 이름 판별, 백업 파일·설정 파일 이름, 분류 이름, 주석
 ALLOWED = re.compile(
-    r"바탕 화면\|다운로드|SPT_백업_|_복원직전|복원직전|ItemTweaker_제외목록|_ModToggle_짝|'프로필'|'클라 모드 설정'|'서버 모드 설정'"
+    r"바탕 화면\|다운로드|SPT_백업_|_복원직전|복원직전|ItemTweaker_제외목록|_ModToggle_짝|'프로필'|'클라 모드 설정'|'서버 모드 설정'|'모드 저장 자료'|'게임 설정'"
 )
 
 
@@ -38,7 +40,11 @@ def load_table():
 
 def translate(path, table):
     with open(path, encoding="utf-8", newline="") as handle:
-        lines = handle.read().split("\r\n")
+        text = handle.read()
+    # LF로 저장된 bat은 cmd에서도 깨지고 번역도 통째로 건너뛴다 → 빌드를 멈춘다
+    if text.count("\n") != text.count("\r\n"):
+        raise SystemExit(f"{os.path.basename(path)}: 줄바꿈이 CRLF가 아님")
+    lines = text.split("\r\n")
     pairs = sorted(table, key=lambda pair: len(pair[0]), reverse=True)
     used, left = set(), []
     for number, line in enumerate(lines):

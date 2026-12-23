@@ -82,6 +82,7 @@ $rules = @(
     @{ Group = '캐시';       Name = 'BepInEx 캐시';             Path = 'BepInEx\cache';                  Include = @('*');      Recurse = $true  }
     @{ Group = '캐시';       Name = 'SPT 서버 캐시';            Path = 'SPT_Runtime\user\cache';         Include = @('*');      Recurse = $true  }
     @{ Group = '캐시';       Name = 'SPT 서버 캐시(구 구조)';   Path = 'user\cache';                     Include = @('*');      Recurse = $true  }
+    @{ Group = '캐시';       Name = '아이템 아이콘 캐시(모드 아이콘이 이상할 때)'; Path = 'SPT_Runtime\user\sptappdata\live'; Include = @('*'); Recurse = $true }
     @{ Group = '캐시';       Name = '게임 캐시';                Path = 'cache';                          Include = @('*');      Recurse = $true  }
 
     @{ Group = '로그';       Name = 'BepInEx 로그';             Path = 'BepInEx';                        Include = @('LogOutput.log', 'ErrorLog.log', '*.log.bak'); Recurse = $false }

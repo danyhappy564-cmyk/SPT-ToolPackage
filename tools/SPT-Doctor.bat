@@ -9,7 +9,8 @@ exit /b
 #>
 
 # ============================================================================
-#  SPT 진단기 v1.2 (2026-10-12, v1.1 2026-12-05: SPT 판(4.x/5.0)이 다른 모드 검사, v1.2 2026-12-08: 5.0 구성·충돌 기록·IL2CPP 패치 검사)
+#  SPT 진단기 v1.3 (2026-10-12, v1.1 2026-12-05: SPT 판(4.x/5.0)이 다른 모드 검사, v1.2 2026-12-08: 5.0 구성·충돌 기록·IL2CPP 패치 검사,
+#  v1.3 2026-12-23: 서버 로그는 마지막으로 켠 뒤만, 짝이 되는 서버 모드가 빠진 요청, 5.0에서 안 먹는 패치)
 #
 #  SPT 최상위 폴더(SPT_Runtime·BepInEx가 보이는 곳)에 넣고 더블클릭.
 #  설치 실수와 로그 속 오류를 찾아 한국어로 풀어주고, 결과를 바탕화면
@@ -352,7 +353,7 @@ if ($null -eq $log) {
     if (((Get-Date) - $lt).TotalDays -gt 3) { Warn $A ("로그가 오래됨 ({0:MM-dd HH:mm})" -f $lt) @() '최근 문제를 보려면 게임을 켜서 재현한 직후에 진단하세요.' }
     $lines = $log -split "`r?`n"
 
-    $missingDep = @(); $incompat = @(); $skipped = @(); $loadErr = @(); $asmMissing = @(); $versionErr = @(); $harmony = @(); $badImg = @()
+    $missingDep = @(); $incompat = @(); $skipped = @(); $loadErr = @(); $asmMissing = @(); $versionErr = @(); $harmony = @(); $badImg = @(); $inlined = @()
     for ($i = 0; $i -lt $lines.Count; $i++) {
         $l = $lines[$i]
         if ($l -match 'Could not load \[(.+?)\] because it has missing dependencies: (.+)$') { $missingDep += "$($Matches[1])  →  필요한 모드: $($Matches[2].Trim())" }
@@ -375,6 +376,11 @@ if ($null -eq $log) {
             $who = Find-Mod (($lines[[math]::Max(0, $i - 2)..[math]::Min($lines.Count - 1, $i + 12)]) -join "`n")
             $harmony += ("패치 실패: $($Matches[1].Trim())" + $(if ($who) { "   범인 후보: $who" } else { '' }))
         }
+        # SPT 5.0(IL2CPP): 게임이 그 함수를 직접 부르지 않아 걸어도 안 먹는 패치 (2026-12-23)
+        if ($l -match '::(\w+)\(.*patched by ([\w.+`]+).*is a small method the game never calls') {
+            $im = $Matches[1]; $ip = $Matches[2]; $who = Find-Mod $ip
+            $inlined += ("$im ($ip)" + $(if ($who) { "   범인 후보: $who" } else { '' }))
+        }
         # SPT 5.0(IL2CPP): 4.x 식 패치 인자(관리형 형식)를 쓴 모드 — 그 패치는 값이 깨지거나 안 걸림 (2026-12-08)
         if ($l -match '\]\s*([\w.+`]+)\.(\w+) takes (\w+) as (.+?) \(not an il2cpp type\)') {
             $pt = $Matches[1]; $pm = $Matches[2]; $pa = $Matches[3]
@@ -390,6 +396,8 @@ if ($null -eq $log) {
     Add-Grouped '문제' $A '버전이 안 맞는 모드 (다른 SPT/EFT 버전용일 가능성 큼)' $versionErr '범인 후보 모드를 지금 SPT 버전용으로 다시 받으세요. 후보가 비어 있으면 SPT-ModToggle 로 반씩 꺼보며 찾으세요.'
     Add-Grouped '문제' $A '망가진 DLL (BadImageFormat)' ($badImg | ForEach-Object { if ($_) { $_ } else { '(모드 이름 못 찾음)' } }) '다운로드가 깨졌거나 32/64비트가 다른 파일입니다. 다시 받으세요.'
     Add-Grouped '문제' $A 'Harmony 패치 실패 (모드가 게임 코드를 못 고침)' $harmony '그 모드가 지금 SPT 버전용이 아니거나, 같은 곳을 고치는 다른 모드와 충돌입니다.'
+
+    Add-Grouped '주의' $A '5.0에서 효과가 없을 수 있는 패치' $inlined '게임이 이 함수를 직접 부르지 않아 모드의 그 기능만 조용히 안 될 수 있습니다. 게임이 꺼지는 원인은 아닙니다. 그 기능이 안 되면 모드 제작자에게 이 줄을 보내세요.'
 
     if ($log -notmatch 'Chainloader startup complete') {
         Bad $A 'BepInEx 가 모드 불러오기를 끝내지 못함 (Chainloader startup complete 없음)' @() '게임이 모드를 읽다가 멈췄거나 꺼졌습니다. 로그 마지막 부분의 오류가 원인일 가능성이 큽니다 — SPT-LogPack 으로 묶어서 보내주세요.'
@@ -438,13 +446,19 @@ if ($srvLog.Count -eq 0) {
 } else {
     $st = Read-Shared $srvLog[0].FullName
     Write-Host ("  서버 로그: {0} ({1:yyyy-MM-dd HH:mm})" -f $srvLog[0].Name, $srvLog[0].LastWriteTime) -ForegroundColor DarkGray
-    $sl = $st -split "`r?`n"
-    $di = @(); $port = @(); $depErr = @(); $errs = @()
+    $sl = @($st -split "`r?`n")
+    # 로그 파일은 하루에 하나라 서버를 여러 번 켜면 옛 오류가 섞인다 → 마지막으로 켠 뒤만 본다 (2026-12-23)
+    $lastStart = 0
+    for ($i = $sl.Count - 1; $i -ge 0; $i--) { if ($sl[$i] -match 'ModValidator\] ModLoader: ') { $lastStart = $i; break } }
+    if ($lastStart -gt 0) { $sl = @($sl[$lastStart..($sl.Count - 1)]) }
+    $di = @(); $port = @(); $depErr = @(); $errs = @(); $noRoute = @()
     foreach ($l in $sl) {
         if ($l -match "Unable to resolve service for type '([^']+)'") { $di += ("$($Matches[1])" + $(if ($w = Find-Mod $Matches[1]) { "   범인 후보: $w" } else { '' })) }
         elseif ($l -match '(?i)(address already in use|EADDRINUSE|failed to bind|only one usage of each socket)') { $port += $l.Trim() }
         elseif ($l -match '(?i)(depend|requires|incompatible|not compatible|version range|SemVer)' -and $l -match '(?i)(error|fail|warn|disabled|cannot|could not|missing)') { $depErr += ($l.Trim() -replace '^\d{4}-\d\d-\d\d[ T][\d:.]+\s+', '') }
-        elseif ($l -match '(?i)\b(error|exception|fatal)\b' -and $l -notmatch '(?i)\b0 errors?\b' -and $l -notmatch '/launcher/ping') {   # 5.0 런처 ping 미처리 줄은 잡음(12-08)
+        elseif ($l -match 'SptLoggerMiddleware\] \[[^\]]+\]\[(/[^\]]+)\]\s*$') { if ($Matches[1] -ne '/launcher/ping') { $noRoute += $Matches[1] } }   # 5.0 런처 ping 미처리 줄은 잡음(12-08)
+        elseif ($l -match "(?i)not an error") { }
+        elseif ($l -match '(?i)\b(error|exception|fatal)\b' -and $l -notmatch '(?i)\b0 errors?\b') {
             $t = ($l.Trim() -replace '^\S+\s+\S+\s+', '')     # 앞쪽 날짜·시각 떼기
             if ($t.Length -gt 160) { $t = $t.Substring(0, 160) + '…' }
             $w = Find-Mod $l; if ($w) { $t += "   ← $w" }
@@ -454,8 +468,9 @@ if ($srvLog.Count -eq 0) {
     Add-Grouped '문제' $A '서버 모드 연결 실패 (Unable to resolve service) — 서버 모드 전체가 꺼질 수 있음' $di '맨 위 한 줄이 진짜 원인이고 나머지는 연쇄로 따라 나온 것인 경우가 많습니다. 범인 후보 모드를 빼고 서버를 켜보세요.'
     Add-Grouped '문제' $A '포트 충돌 — 서버가 이미 켜져 있거나 다른 프로그램이 6969 사용' $port '서버 창이 두 개 켜져 있지 않은지 확인하세요.'
     Add-Grouped '문제' $A '모드 의존성/버전 범위 문제 (하나라도 실패하면 서버 모드 전체가 꺼질 수 있음)' $depErr '줄에 나온 모드를 지금 SPT 버전용으로 맞추거나, 요구하는 모드 버전을 설치하세요.'
+    Add-Grouped '주의' $A '서버가 모르는 요청 — 클라 모드의 짝(서버 모드)이 빠졌을 수 있음' $noRoute '모드 하나가 클라(BepInEx\plugins)와 서버(SPT_Runtime\user\mods) 두 부분으로 된 경우가 많습니다. 모드를 다시 받아 두 폴더를 모두 넣으세요. 주소의 첫 낱말이 모드 이름의 단서입니다.'
     Add-Grouped '주의' $A '서버 오류 줄' $errs '← 뒤가 오류를 낸 모드(추정)입니다.'
-    if (($di.Count + $port.Count + $depErr.Count + $errs.Count) -eq 0) { Ok $A '서버 로그 오류 없음' }
+    if (($di.Count + $port.Count + $depErr.Count + $errs.Count + $noRoute.Count) -eq 0) { Ok $A '서버 로그 오류 없음' }
 }
 
 # ============================================================================

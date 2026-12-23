@@ -1,6 +1,6 @@
 SPT-ToolPackage 1.0 Guide
 
-This program puts 8 SPT management tools in one place. It is made for SPT 4.1.
+This program puts 8 SPT management tools in one place. It works with SPT 4.1 and 5.0.
 
 [Install and run]
 1. Put SPT-ToolPackage.exe in your top SPT folder, where SPT_Runtime and BepInEx are.
@@ -15,7 +15,7 @@ Use the Language box at the top to choose Auto, Korean, or English. Auto follows
 Your choice is saved in SPT-ToolPackage.ini next to the EXE and applies to tools you run afterward.
 
 [Tools]
-Backup and Restore: Backs up profiles and mod settings to a zip, and restores them.
+Backup and Restore: Backs up profiles, mod settings and saved data, and game settings to a zip, and restores them.
 Doctor: Checks your install and logs and lists likely causes of errors. It does not fix anything.
 Log Pack: Packs the logs needed for a bug report into a zip on your desktop.
 Mod List: Saves your installed mods and versions to a txt file on your desktop.

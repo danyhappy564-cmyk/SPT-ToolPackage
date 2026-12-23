@@ -53,6 +53,8 @@ $cats = [ordered]@{
     '프로필'         = "$userDir\profiles"
     '클라 모드 설정' = 'BepInEx\config'
     '서버 모드 설정' = "$userDir\mods"
+    '모드 저장 자료' = "$userDir\profileData"
+    '게임 설정'      = "$userDir\sptSettings"
 }
 $cfgExt = @('.json', '.jsonc', '.json5', '.cfg', '.toml', '.yaml', '.yml', '.ini', '.txt', '.xml')
 $cfgDirNames = '^(config|configs|settings|cfg|presets?)$'
@@ -76,6 +78,7 @@ function Get-CatFiles([string]$cat) {
         if ($f.Extension -eq '.log') { continue }
         switch ($cat) {
             '프로필' { if ($f.Extension -eq '.json') { $out += $f } }
+            { $_ -in '모드 저장 자료', '게임 설정' } { if ($f.Length -le 20MB) { $out += $f } }
             '클라 모드 설정' { if ($f.Length -le 20MB) { $out += $f } }
             '서버 모드 설정' {
                 if ($cfgExt -notcontains $f.Extension.ToLowerInvariant() -or $f.Length -gt 5MB) { continue }
@@ -186,7 +189,7 @@ Write-Host "  백업 폴더: $bkDir"
 Write-Host '===================================================='
 while ($true) {
     Write-Host ''
-    Write-Host '  [1] 지금 백업하기 (프로필 + 클라 모드 설정 + 서버 모드 설정)'
+    Write-Host '  [1] 지금 백업하기 (프로필 + 모드 설정·저장 자료 + 게임 설정)'
     Write-Host '  [2] 백업에서 되돌리기'
     Write-Host '  [3] 백업 폴더 열기'
     Write-Host '  [Q] 종료'
